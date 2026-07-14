@@ -1,0 +1,128 @@
+* {
+  box-sizing: border-box;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background-color: #ffffff;
+  padding: 40px;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 12px;
+}
+
+.req {
+  color: red;
+}
+
+.subtitle {
+  font-weight: normal;
+  color: #777;
+}
+
+.cron-card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.cron-header {
+  display: flex;
+  background-color: #f4f4f5;
+  border-bottom: 1px solid #ddd;
+}
+
+.cron-col {
+  flex: 1;
+  text-align: center;
+  padding: 16px 12px;
+  border-right: 1px solid #eee;
+}
+
+.cron-col:last-child {
+  border-right: none;
+}
+
+.col-title {
+  font-weight: bold;
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.col-desc {
+  font-size: 13px;
+  color: #666;
+}
+
+.cron-inputs {
+  display: flex;
+  background-color: #fff;
+  border-bottom: 1px solid #ddd;
+}
+
+.cron-inputs .cron-col {
+  padding: 12px;
+}
+
+.cron-inputs input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font-size: 14px;
+  outline: none;
+  text-align: center;
+}
+
+.cron-inputs input:focus {
+  border-color: #2196f3;
+}
+
+.cron-footer {
+  display: flex;
+  align-items: center;
+  padding: 20px;
+  background-color: #fff;
+  gap: 24px;
+}
+
+.btn-check {
+  background-color: #2196f3;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-check:hover {
+  background-color: #1976d2;
+}
+
+.btn-check .icon {
+  font-weight: bold;
+}
+
+.result-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: #333;
+  font-weight: 500;
+}
