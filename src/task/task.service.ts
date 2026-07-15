@@ -2,20 +2,14 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { CreateTaskDto } from './dto/create-task.dto';
 import { QueueService } from '../queue/queue.service';
 import { CronExpressionParser } from 'cron-parser';
-import * as crypto from 'crypto';
-
-export interface ScheduledTask {
-  id: string;
-  name: string;
-  cronExpression: string;
-  message: string;
-}
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class TaskService {
-  private tasks: ScheduledTask[] = [];
-
-  constructor(private readonly queueService: QueueService) {}
+  constructor(
+    private readonly queueService: QueueService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async create(createTaskDto: CreateTaskDto) {
     let delayMs = 0;
@@ -27,43 +21,44 @@ export class TaskService {
       throw new BadRequestException('Invalid cron expression');
     }
 
-    const id = crypto.randomUUID();
-    
+    // Save to DB
+    const newTask = await this.prisma.task.create({
+      data: {
+        name: createTaskDto.name,
+        cronExpression: createTaskDto.cronExpression,
+        message: createTaskDto.message,
+      },
+    });
+
     // Đăng ký vào BullMQ với Delay
     await this.queueService.addTaskWithDelay(
-      id,
-      createTaskDto.name,
-      createTaskDto.cronExpression,
-      createTaskDto.message,
+      newTask.id,
+      newTask.name,
+      newTask.cronExpression,
+      newTask.message,
       delayMs
     );
 
-    const newTask: ScheduledTask = {
-      id,
-      name: createTaskDto.name,
-      cronExpression: createTaskDto.cronExpression,
-      message: createTaskDto.message,
-    };
-
-    this.tasks.push(newTask);
     return newTask;
   }
 
-  findAll() {
-    return this.tasks;
+  async findAll() {
+    return this.prisma.task.findMany({
+      orderBy: { createdAt: 'desc' },
+    });
   }
 
   async remove(id: string) {
-    const index = this.tasks.findIndex(t => t.id === id);
-    if (index === -1) {
+    const task = await this.prisma.task.findUnique({ where: { id } });
+    if (!task) {
       throw new NotFoundException(`Task with ID ${id} not found`);
     }
     
+    // Xóa khỏi DB
+    await this.prisma.task.delete({ where: { id } });
+
     // Xóa khỏi BullMQ
     await this.queueService.removeTask(id);
-
-    // Xóa khỏi In-memory
-    this.tasks.splice(index, 1);
     
     return { message: `Task ${id} has been removed` };
   }

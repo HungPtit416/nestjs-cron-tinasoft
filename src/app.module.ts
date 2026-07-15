@@ -3,6 +3,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { CronModule } from './cron/cron.module';
 import { TaskModule } from './task/task.module';
 import { QueueModule } from './queue/queue.module';
+import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { QueueModule } from './queue/queue.module';
     CronModule,
     TaskModule,
     QueueModule,
+    PrismaModule,
   ],
 })
 export class AppModule {}

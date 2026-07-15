@@ -127,3 +127,5 @@ frontend/*.local
 
 # AI Agents specific
 .gemini/
+
+/generated/prisma

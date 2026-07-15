@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import './App.css';
+
+interface Task {
+  id: string;
+  name: string;
+  cronExpression: string;
+  message: string;
+}
 
 function App() {
   const [cron, setCron] = useState({
@@ -12,9 +19,34 @@ function App() {
 
   const [result, setResult] = useState<{ nextRun?: string, error?: string } | null>(null);
 
+  // Task Manager State
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [newTask, setNewTask] = useState({ name: '', message: '' });
+
+  useEffect(() => {
+    fetchTasks();
+  }, []);
+
+  const fetchTasks = async () => {
+    try {
+      const res = await fetch('http://localhost:3000/tasks');
+      const data = await res.json();
+      setTasks(data);
+    } catch (err) {
+      console.error('Failed to fetch tasks', err);
+    }
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setCron({
       ...cron,
+      [e.target.name]: e.target.value
+    });
+  };
+
+  const handleTaskChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setNewTask({
+      ...newTask,
       [e.target.name]: e.target.value
     });
   };
@@ -36,6 +68,50 @@ function App() {
       }
     } catch (err) {
       setResult({ error: 'Không thể kết nối tới server', nextRun: undefined });
+    }
+  };
+
+  const getCronString = () => `${cron.minute} ${cron.hour} ${cron.day} ${cron.month} ${cron.dayOfWeek}`;
+
+  const handleCreateTask = async () => {
+    if (!newTask.name || !newTask.message) {
+      alert("Vui lòng điền đủ Tên và Lời nhắn");
+      return;
+    }
+    const cronExpression = getCronString();
+
+    try {
+      const res = await fetch('http://localhost:3000/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newTask.name,
+          cronExpression,
+          message: newTask.message
+        })
+      });
+      if (res.ok) {
+        setNewTask({ name: '', message: '' });
+        fetchTasks();
+      } else {
+        const data = await res.json();
+        alert("Lỗi: " + data.message);
+      }
+    } catch (err) {
+      alert("Lỗi kết nối");
+    }
+  };
+
+  const handleDeleteTask = async (id: string) => {
+    try {
+      const res = await fetch(`http://localhost:3000/tasks/${id}`, {
+        method: 'DELETE'
+      });
+      if (res.ok) {
+        fetchTasks();
+      }
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -89,6 +165,61 @@ function App() {
           </div>
         </div>
       </div>
+
+      {/* Task Manager Section */}
+      <div className="task-manager">
+        <div className="task-manager-header">
+          Quản lý Lịch hẹn (Tasks)
+        </div>
+        <div className="task-manager-content">
+          <div className="task-form">
+            <div className="form-group">
+              <label>Tên Task</label>
+              <input type="text" name="name" placeholder="VD: Gửi báo cáo" value={newTask.name} onChange={handleTaskChange} />
+            </div>
+            <div className="form-group">
+              <label>Cron Expression (Lấy từ trên)</label>
+              <input type="text" value={getCronString()} disabled style={{ backgroundColor: '#f0f0f0' }} />
+            </div>
+            <div className="form-group">
+              <label>Lời nhắn khi chạy</label>
+              <input type="text" name="message" placeholder="VD: Đã đến giờ gửi báo cáo!" value={newTask.message} onChange={handleTaskChange} />
+            </div>
+            <button className="btn-create" onClick={handleCreateTask}>
+              + Tạo Lịch hẹn
+            </button>
+          </div>
+
+          <table className="task-table">
+            <thead>
+              <tr>
+                <th>Tên Task</th>
+                <th>Chu kỳ (Cron)</th>
+                <th>Lời nhắn</th>
+                <th>Hành động</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tasks.map(task => (
+                <tr key={task.id}>
+                  <td>{task.name}</td>
+                  <td><strong>{task.cronExpression}</strong></td>
+                  <td>{task.message}</td>
+                  <td>
+                    <button className="btn-delete" onClick={() => handleDeleteTask(task.id)}>Xoá</button>
+                  </td>
+                </tr>
+              ))}
+              {tasks.length === 0 && (
+                <tr>
+                  <td colSpan={4} style={{ textAlign: 'center', color: '#777' }}>Chưa có lịch hẹn nào. Hãy tạo một cái!</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
     </div>
   );
 }
