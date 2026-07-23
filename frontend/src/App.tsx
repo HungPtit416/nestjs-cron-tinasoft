@@ -22,6 +22,7 @@ function App() {
   // Task Manager State
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState({ name: '', message: '' });
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTasks();
@@ -73,7 +74,7 @@ function App() {
 
   const getCronString = () => `${cron.minute} ${cron.hour} ${cron.day} ${cron.month} ${cron.dayOfWeek}`;
 
-  const handleCreateTask = async () => {
+  const handleCreateOrUpdateTask = async () => {
     if (!newTask.name || !newTask.message) {
       alert("Vui lòng điền đủ Tên và Lời nhắn");
       return;
@@ -81,8 +82,11 @@ function App() {
     const cronExpression = getCronString();
 
     try {
-      const res = await fetch('http://localhost:3000/tasks', {
-        method: 'POST',
+      const url = editingTaskId ? `http://localhost:3000/tasks/${editingTaskId}` : 'http://localhost:3000/tasks';
+      const method = editingTaskId ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: newTask.name,
@@ -92,6 +96,7 @@ function App() {
       });
       if (res.ok) {
         setNewTask({ name: '', message: '' });
+        setEditingTaskId(null);
         fetchTasks();
       } else {
         const data = await res.json();
@@ -102,7 +107,30 @@ function App() {
     }
   };
 
+  const handleEditTask = (task: Task) => {
+    setEditingTaskId(task.id);
+    setNewTask({ name: task.name, message: task.message });
+    
+    // Parse cron expression to update cron state
+    const parts = task.cronExpression.split(' ');
+    if (parts.length === 5) {
+      setCron({
+        minute: parts[0],
+        hour: parts[1],
+        day: parts[2],
+        month: parts[3],
+        dayOfWeek: parts[4]
+      });
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditingTaskId(null);
+    setNewTask({ name: '', message: '' });
+  };
+
   const handleDeleteTask = async (id: string) => {
+    if (!window.confirm("Bạn có chắc chắn muốn xoá?")) return;
     try {
       const res = await fetch(`http://localhost:3000/tasks/${id}`, {
         method: 'DELETE'
@@ -185,9 +213,16 @@ function App() {
               <label>Lời nhắn khi chạy</label>
               <input type="text" name="message" placeholder="VD: Đã đến giờ gửi báo cáo!" value={newTask.message} onChange={handleTaskChange} />
             </div>
-            <button className="btn-create" onClick={handleCreateTask}>
-              + Tạo Lịch hẹn
-            </button>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button className={editingTaskId ? "btn-update" : "btn-create"} onClick={handleCreateOrUpdateTask}>
+                {editingTaskId ? "Lưu thay đổi" : "+ Tạo Lịch hẹn"}
+              </button>
+              {editingTaskId && (
+                <button className="btn-cancel" onClick={handleCancelEdit}>
+                  Hủy
+                </button>
+              )}
+            </div>
           </div>
 
           <table className="task-table">
@@ -201,11 +236,12 @@ function App() {
             </thead>
             <tbody>
               {tasks.map(task => (
-                <tr key={task.id}>
+                <tr key={task.id} style={{ backgroundColor: editingTaskId === task.id ? '#fff3cd' : 'inherit' }}>
                   <td>{task.name}</td>
                   <td><strong>{task.cronExpression}</strong></td>
                   <td>{task.message}</td>
-                  <td>
+                  <td style={{ display: 'flex', gap: '8px' }}>
+                    <button className="btn-edit" onClick={() => handleEditTask(task)}>Sửa</button>
                     <button className="btn-delete" onClick={() => handleDeleteTask(task.id)}>Xoá</button>
                   </td>
                 </tr>

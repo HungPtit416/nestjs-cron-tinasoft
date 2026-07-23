@@ -48,6 +48,44 @@ export class TaskService {
     });
   }
 
+  async update(id: string, updateTaskDto: CreateTaskDto) {
+    const task = await this.prisma.task.findUnique({ where: { id } });
+    if (!task) {
+      throw new NotFoundException(`Task with ID ${id} not found`);
+    }
+
+    let delayMs = 0;
+    try {
+      const interval = CronExpressionParser.parse(updateTaskDto.cronExpression, { tz: 'Asia/Ho_Chi_Minh' });
+      const nextRun = interval.next().toDate();
+      delayMs = Math.max(0, nextRun.getTime() - Date.now());
+    } catch (e) {
+      throw new BadRequestException('Invalid cron expression');
+    }
+
+    // Update in DB
+    const updatedTask = await this.prisma.task.update({
+      where: { id },
+      data: {
+        name: updateTaskDto.name,
+        cronExpression: updateTaskDto.cronExpression,
+        message: updateTaskDto.message,
+      },
+    });
+
+    // Remove old job and add new job in BullMQ
+    await this.queueService.removeTask(id);
+    await this.queueService.addTaskWithDelay(
+      updatedTask.id,
+      updatedTask.name,
+      updatedTask.cronExpression,
+      updatedTask.message,
+      delayMs
+    );
+
+    return updatedTask;
+  }
+
   async remove(id: string) {
     const task = await this.prisma.task.findUnique({ where: { id } });
     if (!task) {
