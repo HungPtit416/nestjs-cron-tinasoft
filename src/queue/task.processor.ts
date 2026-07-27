@@ -2,16 +2,23 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { QueueService } from './queue.service';
 import { CronExpressionParser } from 'cron-parser';
+import { MailService } from '../mail/mail.service';
 
 @Processor('scheduled-tasks')
 export class TaskProcessor extends WorkerHost {
-  constructor(private readonly queueService: QueueService) {
+  constructor(
+    private readonly queueService: QueueService,
+    private readonly mailService: MailService,
+  ) {
     super();
   }
 
   async process(job: Job<any, any, string>): Promise<any> {
     console.log(`[TaskProcessor] Thực thi Job "${job.name}" với ID: ${job.data.id}`);
-    console.log(`[TaskProcessor] Lời nhắn (Message): ${job.data.message}`);
+    
+    // Gửi email thay vì chỉ console.log
+    await this.mailService.sendTaskNotification(job.data.name, job.data.message);
+    
     console.log('----------------------------------------------------');
 
     try {

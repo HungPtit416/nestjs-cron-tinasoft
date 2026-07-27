@@ -1,4 +1,5 @@
 import { IsString, IsNotEmpty } from 'class-validator';
+import { IsCronExpression } from '../../common/validators/is-cron.validator';
 
 export class CreateTaskDto {
   @IsString()
@@ -7,6 +8,7 @@ export class CreateTaskDto {
 
   @IsString()
   @IsNotEmpty()
+  @IsCronExpression()
   cronExpression: string;
 
   @IsString()

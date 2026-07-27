@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 
 interface Task {
@@ -23,6 +23,7 @@ function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTask, setNewTask] = useState({ name: '', message: '' });
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     fetchTasks();
@@ -143,6 +144,62 @@ function App() {
     }
   };
 
+  const handleExport = async () => {
+    try {
+      const res = await fetch('http://localhost:3000/tasks/export');
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'tasks.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+      } else {
+        alert("Lỗi khi xuất file Excel");
+      }
+    } catch (err) {
+      alert("Lỗi kết nối");
+    }
+  };
+
+  const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('http://localhost:3000/tasks/import', {
+        method: 'POST',
+        body: formData
+      });
+      
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message);
+        if (data.errorFileUrl) {
+          if (window.confirm("Có một số dòng bị lỗi, bạn có muốn tải file báo lỗi về không?")) {
+            window.open(data.errorFileUrl, '_blank');
+          }
+        }
+        fetchTasks();
+      } else {
+        alert("Lỗi: " + (data.message || "Không thể import"));
+      }
+    } catch (err) {
+      alert("Lỗi kết nối");
+    } finally {
+      // Reset input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
+
   return (
     <div className="container">
       <div className="title">Chu kỳ <span className="req">*</span> <span className="subtitle">(Theo quy tắc Cron expression syntax)</span></div>
@@ -197,7 +254,22 @@ function App() {
       {/* Task Manager Section */}
       <div className="task-manager">
         <div className="task-manager-header">
-          Quản lý Lịch hẹn (Tasks)
+          <div className="header-title">Quản lý Lịch hẹn (Tasks)</div>
+          <div className="header-actions">
+            <input 
+              type="file" 
+              accept=".xlsx, .xls" 
+              style={{ display: 'none' }} 
+              ref={fileInputRef} 
+              onChange={handleImport} 
+            />
+            <button className="btn-import" onClick={() => fileInputRef.current?.click()}>
+              Import Excel
+            </button>
+            <button className="btn-export" onClick={handleExport}>
+              Export Excel
+            </button>
+          </div>
         </div>
         <div className="task-manager-content">
           <div className="task-form">

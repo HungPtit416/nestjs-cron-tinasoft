@@ -137,14 +137,7 @@ body {
   border: 1px solid #ddd;
 }
 
-.task-manager-header {
-  background-color: #f4f4f5;
-  padding: 15px 20px;
-  border-bottom: 1px solid #ddd;
-  font-weight: 600;
-  font-size: 1.1rem;
-  color: #333;
-}
+/* Header styles moved to bottom */
 
 .task-manager-content {
   padding: 20px;
@@ -276,4 +269,52 @@ body {
 
 .btn-cancel:hover {
   background-color: #5a6268;
+}
+
+.task-manager-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #f4f4f5;
+  padding: 15px 20px;
+  border-bottom: 1px solid #ddd;
+}
+
+.header-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #333;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn-export {
+  background-color: #17a2b8;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.btn-export:hover {
+  background-color: #138496;
+}
+
+.btn-import {
+  background-color: #6f42c1;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 12px;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.btn-import:hover {
+  background-color: #59339d;
 }

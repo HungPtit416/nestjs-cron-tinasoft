@@ -4,6 +4,9 @@ import { CronModule } from './cron/cron.module';
 import { TaskModule } from './task/task.module';
 import { QueueModule } from './queue/queue.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { MailModule } from './mail/mail.module';
+import { MinioModule } from './minio/minio.module';
+import { ExcelModule } from './excel/excel.module';
 
 @Module({
   imports: [
@@ -19,6 +22,9 @@ import { PrismaModule } from './prisma/prisma.module';
     TaskModule,
     QueueModule,
     PrismaModule,
+    MailModule,
+    MinioModule,
+    ExcelModule,
   ],
 })
 export class AppModule {}
