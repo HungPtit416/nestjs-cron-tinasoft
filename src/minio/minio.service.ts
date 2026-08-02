@@ -1,19 +1,21 @@
 import { Injectable, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class MinioService implements OnModuleInit {
   private minioClient: Minio.Client;
-  private readonly bucketName = 'tasks-bucket';
+  private readonly bucketName: string;
 
-  constructor() {
+  constructor(private config: ConfigService) {
+    this.bucketName = this.config.get('MINIO_BUCKET', 'tasks-bucket');
     this.minioClient = new Minio.Client({
-      endPoint: 'localhost',
-      port: 9000,
+      endPoint: this.config.get('MINIO_ENDPOINT', 'localhost'),
+      port: this.config.get<number>('MINIO_PORT', 9000),
       useSSL: false,
-      accessKey: 'minioadmin',
-      secretKey: 'minioadmin',
+      accessKey: this.config.get('MINIO_ACCESS_KEY', 'minioadmin'),
+      secretKey: this.config.get('MINIO_SECRET_KEY', 'minioadmin'),
     });
   }
 
@@ -24,19 +26,35 @@ export class MinioService implements OnModuleInit {
         await this.minioClient.makeBucket(this.bucketName, 'us-east-1');
         console.log(`[MinioService] Created bucket: ${this.bucketName}`);
       }
-    } catch (error) {
-      console.warn(`[MinioService] Cảnh báo: Không thể kết nối tới MinIO Server ở cổng 9000. Vui lòng đảm bảo MinIO đang chạy!`);
+    } catch {
+      console.warn(
+        `[MinioService] Không thể kết nối MinIO. Health check sẽ báo lỗi cho đến khi MinIO sẵn sàng.`,
+      );
     }
   }
 
-  async uploadFile(fileBuffer: Buffer, fileName: string, contentType: string = 'application/octet-stream'): Promise<string> {
-    const uniqueFileName = `${uuidv4()}-${fileName}`;
-    await this.minioClient.putObject(this.bucketName, uniqueFileName, fileBuffer, fileBuffer.length, {
-      'Content-Type': contentType,
-    });
-    
-    // Return a presigned URL valid for 7 days
-    const url = await this.minioClient.presignedGetObject(this.bucketName, uniqueFileName, 24 * 60 * 60 * 7);
-    return url;
+  async checkConnection(): Promise<boolean> {
+    return this.minioClient.bucketExists(this.bucketName);
+  }
+
+  async uploadFile(
+    fileBuffer: Buffer,
+    fileName: string,
+    contentType: string = 'application/octet-stream',
+  ): Promise<string> {
+    const uniqueFileName = `${randomUUID()}-${fileName}`;
+    await this.minioClient.putObject(
+      this.bucketName,
+      uniqueFileName,
+      fileBuffer,
+      fileBuffer.length,
+      { 'Content-Type': contentType },
+    );
+
+    return this.minioClient.presignedGetObject(
+      this.bucketName,
+      uniqueFileName,
+      24 * 60 * 60 * 7,
+    );
   }
 }
